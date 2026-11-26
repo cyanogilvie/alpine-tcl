@@ -1397,8 +1397,8 @@ RUN ln -s ../tclconfig && \
 # package-tdbc >>>
 # package-s2n <<<
 FROM tcl-build-base AS package-s2n
-ADD --unpack https://github.com/cyanogilvie/tcl-s2n/releases/download/v0.9.0/s2n-0.9.0.tar.gz /src
-WORKDIR /src/s2n-0.9.0
+ADD --unpack https://github.com/cyanogilvie/tcl-s2n/releases/download/v0.9.1/s2n-0.9.1.tar.gz /src
+WORKDIR /src/s2n-0.9.1
 RUN meson setup builddir --buildtype=release -Ddebug=true
 RUN meson install -C builddir --destdir /out
 # package-s2n >>>
