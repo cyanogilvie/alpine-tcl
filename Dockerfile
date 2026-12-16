@@ -505,8 +505,8 @@ RUN make install DESTDIR=/out && \
 # gettext >>>
 # expat <<<
 FROM base-build AS base-build-expat
-ADD --unpack https://github.com/libexpat/libexpat/releases/download/R_2_10_0/expat-2.10.0.tar.gz /src
-WORKDIR /src/expat-2.10.0
+ADD --unpack https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.gz /src
+WORKDIR /src/expat-2.11.0
 RUN ./configure --disable-shared --enable-pic --without-examples --without-tests --without-docbook
 RUN make -j
 RUN make install DESTDIR=/out
@@ -716,9 +716,9 @@ RUN set > /tmp/vars
 # rsvg <<<
 FROM base-build-rust AS base-build-rsvg
 #WORKDIR /src/rsvg
-#RUN wget -q https://gitlab.gnome.org/GNOME/librsvg/-/archive/2.62.4/librsvg-2.62.4.tar.gz -O - | tar xz --strip-components=1
-ADD --unpack https://gitlab.gnome.org/GNOME/librsvg/-/archive/2.62.4/librsvg-2.62.4.tar.gz /src
-WORKDIR /src/librsvg-2.62.4
+#RUN wget -q https://gitlab.gnome.org/GNOME/librsvg/-/archive/2.63.5/librsvg-2.63.5.tar.gz -O - | tar xz --strip-components=1
+ADD --unpack https://gitlab.gnome.org/GNOME/librsvg/-/archive/2.63.5/librsvg-2.63.5.tar.gz /src
+WORKDIR /src/librsvg-2.63.5
 COPY --link --from=base-build-cairo				/out /
 COPY --link --from=base-build-expat				/out /
 COPY --link --from=base-build-fontconfig		/out /
@@ -853,13 +853,10 @@ ARG SITETCL=/usr/local/lib/tcl9/site-tcl
 # tclconfig: tip of main
 ADD --unpack https://core.tcl-lang.org/tclconfig/tarball/6e82b0097c/tclconfig.tar.gz /src
 WORKDIR /src/tclconfig
-# thread: thread-3-0-7 tag
-ADD --unpack https://core.tcl-lang.org/thread/tarball/thread-3-0-7/thread.tar.gz /src
+# thread: thread-3-0-8 tag
+ADD --unpack https://core.tcl-lang.org/thread/tarball/thread-3-0-8/thread.tar.gz /src
 WORKDIR /src/thread
 RUN ln -s ../tclconfig
-# A process exiting with tpool workers alive could segfault: see the patch
-COPY patches/thread/tpool-worker-exit.patch /tmp/
-RUN git apply -v /tmp/tpool-worker-exit.patch
 # tcl9.1 >>>
 # tcl8.7 <<<
 FROM tcl-build-base-common AS tcl-build-base-tcl8.7
@@ -992,8 +989,8 @@ RUN make test && make DESTDIR=/out install-tm
 # package-prng >>>
 # package-sqlite3 <<<
 FROM tcl-build-base AS package-sqlite3
-ADD --unpack https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz /src
-WORKDIR /src/sqlite-autoconf-3540100/tea
+ADD --unpack https://sqlite.org/2026/sqlite-autoconf-3550000.tar.gz /src
+WORKDIR /src/sqlite-autoconf-3550000/tea
 #RUN ./configure CFLAGS="${CFLAGS_ARCH}" LDFLAGS="${LDFLAGS_ARCH}"
 RUN ./configure CFLAGS="${CFLAGS_ARCH} -Wno-stringop-overread" LDFLAGS="${LDFLAGS_ARCH}" --enable-load-extension
 RUN make DESTDIR=/out install
@@ -1017,8 +1014,8 @@ RUN case "${TARGETARCH}" in \
 		*)		echo "sqlite-vec: unhandled TARGETARCH '${TARGETARCH}'" >&2; exit 1 ;; \
 	esac; \
 	echo "sqlite-vec SIMD flags for ${TARGETARCH}: ${SIMD}"; \
-	gcc -shared ${CFLAGS_ARCH} ${SIMD} -I/src/sqlite-autoconf-3540100 sqlite-vec.c ${LDFLAGS_ARCH} -lm \
-		-o /out/usr/local/lib/sqlite3.54.1/vec0.so
+	gcc -shared ${CFLAGS_ARCH} ${SIMD} -I/src/sqlite-autoconf-3550000 sqlite-vec.c ${LDFLAGS_ARCH} -lm \
+		-o /out/usr/local/lib/sqlite3.55.0/vec0.so
 # package-sqlite3 >>>
 # package-parse_args <<<
 FROM tcl-build-base AS package-parse_args

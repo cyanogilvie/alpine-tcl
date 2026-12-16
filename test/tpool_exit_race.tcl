@@ -1,4 +1,5 @@
-# Reproduces the Thread package's tpool exit race (patches/thread/tpool-worker-exit.patch).
+# Reproduces the Thread package's tpool exit race, fixed upstream in Thread
+# 3.0.8 (cftcl carried the fix as a patch on 3.0.7).
 #
 #	tclsh tpool_exit_race.tcl ?-runs n? ?-thread /path/to/libtcl9thread3.0.x.so?
 #
@@ -6,14 +7,14 @@
 # exit, and reports how many of them crashed.  Exits 1 if any did.  -thread
 # loads that build of Thread instead of the installed one.
 #
-# Without the patch, TpoolRelease (called by Thread's exit handler) returns
+# Before the fix, TpoolRelease (called by Thread's exit handler) returns
 # while the workers are still deleting their interps.  Tcl_Exit's later
 # exit handlers then run concurrently with the workers' teardown:
 # ClockFinalize finalizes ClockFmtMutex while a worker's clock command
 # delete proc holds it, and the worker segfaults unlocking it.  The child
 # keeps many clock format storages alive, so ClockFinalize holds the mutex
 # long enough to hit the race in most runs (cftcl 0.10.24 on arm64: about 3
-# in 4 runs crash unpatched, none patched).
+# in 4 runs crash with 3.0.7 unpatched, none patched).
 #
 # Each crash dumps core: on a devinstance the core handler keeps at most 5 an
 # hour of one program, and logs the rest as discarded.
