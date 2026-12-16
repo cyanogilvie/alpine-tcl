@@ -1008,9 +1008,11 @@ RUN VERSION=$(cat VERSION) && \
 		-e "s/\${VERSION_PATCH}/$(echo ${VERSION} | cut -d. -f3 | cut -d- -f1)/" \
 		sqlite-vec.h.tmpl > sqlite-vec.h
 ARG TARGETARCH
+# sqlite-vec's NEON code passes signed vectors to unsigned intrinsics (and back),
+# which clang accepts and GCC needs -flax-vector-conversions for
 RUN case "${TARGETARCH}" in \
 		amd64)	SIMD="-mavx -mavx2 -DSQLITE_VEC_ENABLE_AVX" ;; \
-		arm64)	SIMD="-DSQLITE_VEC_ENABLE_NEON" ;; \
+		arm64)	SIMD="-DSQLITE_VEC_ENABLE_NEON -flax-vector-conversions" ;; \
 		*)		echo "sqlite-vec: unhandled TARGETARCH '${TARGETARCH}'" >&2; exit 1 ;; \
 	esac; \
 	echo "sqlite-vec SIMD flags for ${TARGETARCH}: ${SIMD}"; \
