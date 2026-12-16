@@ -995,8 +995,30 @@ FROM tcl-build-base AS package-sqlite3
 ADD --unpack https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz /src
 WORKDIR /src/sqlite-autoconf-3540100/tea
 #RUN ./configure CFLAGS="${CFLAGS_ARCH}" LDFLAGS="${LDFLAGS_ARCH}"
-RUN ./configure CFLAGS="${CFLAGS_ARCH} -Wno-stringop-overread" LDFLAGS="${LDFLAGS_ARCH}"
+RUN ./configure CFLAGS="${CFLAGS_ARCH} -Wno-stringop-overread" LDFLAGS="${LDFLAGS_ARCH}" --enable-load-extension
 RUN make DESTDIR=/out install
+# sqlite-vec: vector search loadable extension, installed alongside the sqlite3
+# package it's built against, for use with: db enable_load_extension 1; db eval {select load_extension('.../vec0')}
+WORKDIR /src/sqlite-vec
+RUN git clone -q -b v0.1.10-alpha.4 --single-branch --depth 1 https://github.com/asg017/sqlite-vec .
+# Upstream generates this with envsubst (gettext) from its Makefile
+RUN VERSION=$(cat VERSION) && \
+	sed -e "s/\${VERSION}/${VERSION}/" \
+		-e "s/\${DATE}//" \
+		-e "s/\${SOURCE}/$(git rev-parse HEAD)/" \
+		-e "s/\${VERSION_MAJOR}/$(echo ${VERSION} | cut -d. -f1)/" \
+		-e "s/\${VERSION_MINOR}/$(echo ${VERSION} | cut -d. -f2)/" \
+		-e "s/\${VERSION_PATCH}/$(echo ${VERSION} | cut -d. -f3 | cut -d- -f1)/" \
+		sqlite-vec.h.tmpl > sqlite-vec.h
+ARG TARGETARCH
+RUN case "${TARGETARCH}" in \
+		amd64)	SIMD="-mavx -mavx2 -DSQLITE_VEC_ENABLE_AVX" ;; \
+		arm64)	SIMD="-DSQLITE_VEC_ENABLE_NEON" ;; \
+		*)		echo "sqlite-vec: unhandled TARGETARCH '${TARGETARCH}'" >&2; exit 1 ;; \
+	esac; \
+	echo "sqlite-vec SIMD flags for ${TARGETARCH}: ${SIMD}"; \
+	gcc -shared ${CFLAGS_ARCH} ${SIMD} -I/src/sqlite-autoconf-3540100 sqlite-vec.c ${LDFLAGS_ARCH} -lm \
+		-o /out/usr/local/lib/sqlite3.54.1/vec0.so
 # package-sqlite3 >>>
 # package-parse_args <<<
 FROM tcl-build-base AS package-parse_args
